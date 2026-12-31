@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>DRAKION</title>
+<meta name="claude:search" content="DRAKION, duelo de cartas 3D jogável no navegador, contra a IA. Arena de pedra e ouro entre ruínas, cristais e cachoeiras, com câmera que gira, mão de cartas, energia de cristal e invocações. TCG, jogo de cartas de fantasia, protótipo da etapa 1.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icone-192.png">
+<meta name="apple-mobile-web-app-title" content="DRAKION">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#000;color:#efe3c4;font:16px/1.4 Georgia,'Times New Roman',serif;touch-action:none;-webkit-user-select:none;user-select:none}
+#canvas{display:block;position:absolute;inset:0;width:100%;height:100%;outline:none;touch-action:none}
+#capa{position:absolute;inset:0;overflow:hidden;background:#030817;transition:opacity .5s}
+#tras{position:absolute;inset:-6%;background:url(c-fundo.webp) center/cover;filter:brightness(.35)}
+#cena{position:absolute;left:50%;top:50%;width:2048px;height:1152px;transform-origin:0 0}
+#cena>*{position:absolute}
+#arte{inset:0;background:url(c-fundo.webp) 0 0/100% 100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+#gal{left:844px;top:386px;width:360px;height:360px;animation:gira 38s linear infinite reverse;-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 82%);mask-image:radial-gradient(circle,#000 58%,transparent 82%)}
+@keyframes gira{to{transform:rotate(360deg)}}
+.cr{width:300px;height:300px;transition:filter .7s}
+.po{width:7px;height:7px;border-radius:50%;background:radial-gradient(#ffe9b0,#ffc65a66 45%,transparent 70%);animation:sobe linear infinite}
+@keyframes sobe{0%{transform:translateY(0);opacity:0}30%{opacity:.8}100%{transform:translateY(-620px);opacity:0}}
+#barra{left:540px;top:929px;height:28px;width:24px;background:linear-gradient(#ffffff3a,#ffffff00 45%),linear-gradient(90deg,#b86f12,#e3a23c 70%,#ffdf94)}
+#marca{top:903px;width:80px;height:80px;margin-left:-40px;filter:drop-shadow(0 0 16px #ffb54c)}
+#pc{left:1420px;width:80px;top:926px;text-align:right;font-size:26px;color:#fff0c9}
+#dica{left:812px;top:1036px;width:560px;font-size:26px;line-height:31px;color:#f3dfb4;transition:opacity .45s}
+#aviso{left:560px;top:974px;font-size:20px;margin:0;color:#a9c4f5}
+@media(prefers-reduced-motion:reduce){#gal,.po{animation:none}}
+#deite{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:18px}
+#deite{display:none}
+@media(orientation:portrait) and (max-width:700px){#deite{display:block}}
+#recorte{position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Este navegador não abre jogos 3D.</canvas>
+<div id="capa"><div id="tras"></div><div id="cena"><div id="arte"></div><img id="gal" src="c-galaxia.webp" alt=""><div id="barra"></div><img id="marca" src="c-marcador.webp" alt=""><div id="pc">0%</div><p id="aviso" role="status">Abrindo o selo…</p><div id="dica"></div></div><p id="deite">Vire o celular na horizontal para jogar.</p></div>
+<div id="recorte"></div>
+<script>
+// Margens do recorte da tela (Dynamic Island, furo da camera, barra de gestos), em fracao: o jogo pinta tudo e so afasta os botoes.
+window.drakionArea = () => {
+  const s = getComputedStyle(document.getElementById('recorte')), w = innerWidth || 1, h = innerHeight || 1, n = v => parseFloat(v) || 0;
+  return [n(s.paddingLeft) / w, n(s.paddingTop) / h, n(s.paddingRight) / w, n(s.paddingBottom) / h].join(',');
+};
+// No celular, o primeiro toque pede tela cheia; onde o navegador nao deixa, segue como esta.
+if (matchMedia('(pointer:coarse)').matches) {
+  const cheia = () => {
+    const d = document.documentElement, pede = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (!pede || document.fullscreenElement || document.webkitFullscreenElement) return;
+    try { Promise.resolve(pede.call(d, { navigationUI: 'hide' })).catch(() => {}); } catch (e) {}
+  };
+  addEventListener('touchend', cheia, { once: true, capture: true });
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+<script src="index.js?v=0b1d822636f5"></script>
+<script>
+{
+  // O jogo vem compactado e em partes; aqui elas sao baixadas, descompactadas e entregues ao motor.
+  const $ = i => document.getElementById(i);
+  // a mesma tela de carregamento do jogo: aqui ela cobre o download, e o jogo continua a barra de onde parou
+  const cena = $('cena'), cabe = () => { const e = Math.min(innerWidth / 2048, innerHeight / 1152); cena.style.transform = `scale(${e}) translate(-1024px,-576px)`; };
+  cabe(); addEventListener('resize', cabe);
+  const cristais = [['fogo', -90], ['luz', -45], ['sombra', 45], ['agua', 90], ['natureza', 135], ['raio', 180], ['gelo', -135]].map(([n, g], i) => {
+    const a = -90 + 360 * i / 7, r = a * Math.PI / 180, m = document.createElement('img'); m.className = 'cr'; m.src = `c-${n}.webp`; m.alt = '';
+    m.style.cssText = `left:${1024 + Math.cos(r) * 250 - 150}px;top:${566 + Math.sin(r) * 206 - 150}px;transform:rotate(${a - g}deg);filter:brightness(.34)`; cena.insertBefore(m, $('barra')); return m; });
+  for (let j = 0; j < 22; j++) { const p = document.createElement('i'); p.className = 'po'; p.style.cssText = `left:${j * 331.7 % 2048}px;top:${620 + j * 97 % 520}px;animation-duration:${9 + j % 6 * 2}s;animation-delay:${-j * 1.7}s`; cena.append(p); }
+  const dicas = ['Os sete Primordiais mantêm o equilíbrio de Khessar.<br>Nenhum é maior que o outro.', 'Quem ataca gasta primeiro a DEF da criatura.<br>Só o que sobra tira o HP dela.', 'Uma criatura em defesa protege você:<br>o rival precisa passar por ela.', 'Na mesa cabem quatro atacantes, dois defensores<br>e uma carta de suporte.', 'Uma Primordial é garantida<br>em até 60 pacotes.', 'Arraste a carta revelada do pacote<br>para vê-la girar por inteiro.', 'Toque no personagem do lobby<br>para ver seus Invocadores.'];
+  let qual = 0; $('dica').innerHTML = dicas[0];
+  const troca = setInterval(() => { $('dica').style.opacity = 0; setTimeout(() => { $('dica').innerHTML = dicas[qual = (qual + 1) % dicas.length]; $('dica').style.opacity = 1; }, 450); }, 5200);
+  const encher = f => { const x = 540 + 24 + 860 * f; $('barra').style.width = x - 540 + 'px'; $('marca').style.left = x + 'px'; $('pc').textContent = Math.round(f * 100) + '%'; cristais.forEach((m, i) => { const v = Math.max(0, Math.min(1, f * 7 - i)); m.style.filter = `brightness(${.34 + .66 * v})`; }); };
+  encher(0);
+  const partes = {"motor": [["motor-1.bin", 9550079]], "pc": [["pc-1.bin", 20971520], ["pc-2.bin", 20971520], ["pc-3.bin", 20971520], ["pc-4.bin", 20971520], ["pc-5.bin", 20971520], ["pc-6.bin", 20971520], ["pc-7.bin", 2565547]], "celular": [["celular-1.bin", 20971520], ["celular-2.bin", 20971520], ["celular-3.bin", 20971520], ["celular-4.bin", 20971520], ["celular-5.bin", 20971520], ["celular-6.bin", 20971520], ["celular-7.bin", 2579744]]};
+  const teste = document.createElement('canvas').getContext('webgl2');
+  const pc = teste && teste.getExtension('WEBGL_compressed_texture_s3tc');
+  if (teste) teste.getExtension('WEBGL_lose_context')?.loseContext();
+  const pacote = partes[pc ? 'pc' : 'celular'], motor = partes.motor;
+  const total = [...pacote, ...motor].reduce((s, p) => s + p[1], 0);
+  let baixado = 0;
+  const original = window.fetch.bind(window);
+  const juntar = lista => {
+    let i = 0, leitor = null;
+    return new ReadableStream({
+      async pull(c) {
+        for (;;) {
+          if (!leitor) {
+            if (i >= lista.length) { c.close(); return; }
+            const r = await original(lista[i++][0] + '?v=0b1d822636f5');
+            if (!r.ok) throw new Error('arquivo ' + r.status);
+            leitor = r.body.getReader();
+          }
+          const { done, value } = await leitor.read();
+          if (done) { leitor = null; continue; }
+          baixado += value.length;
+          encher(Math.min(1, baixado / total) * .86);
+          $('aviso').textContent = baixado < total * .995 ? `Baixando ${(baixado / 1048576).toFixed(0)} de ${(total / 1048576).toFixed(0)} MB` : 'Acendendo os cristais…';
+          c.enqueue(value); return;
+        }
+      }
+    }).pipeThrough(new DecompressionStream('gzip'));
+  };
+  window.fetch = (u, o) => {
+    const n = String(u.url || u);
+    if (n.endsWith('index.wasm')) return Promise.resolve(new Response(juntar(motor), { headers: { 'Content-Type': 'application/wasm' } }));
+    if (n.endsWith('index.pck')) return Promise.resolve(new Response(juntar(pacote)));
+    return original(u, o);
+  };
+  const falha = e => { console.error(e); $('aviso').textContent = 'Não consegui abrir o jogo neste navegador. Atualize-o ou tente no Chrome do computador.'; };
+  const falta = Engine.getMissingFeatures({ threads: false });
+  if (!teste || falta.length || !window.DecompressionStream) falha(falta);
+  else new Engine({"args": [], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4, "serviceWorker": ""}).startGame().then(() => { $('capa').style.opacity = 0; clearInterval(troca); setTimeout(() => $('capa').remove(), 600); }).catch(falha);
+}
+</script>
+</body>
+</html>
