@@ -36,12 +36,17 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscro
 #deite{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:18px}
 #deite{display:none}
 @media(orientation:portrait) and (max-width:700px){#deite{display:block}}
+#campos input{position:absolute;box-sizing:border-box;margin:0;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#fff;font:700 16px/1.2 Lato,"Helvetica Neue",Arial,sans-serif;outline:none;touch-action:none;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
+#campos input:focus{box-shadow:0 0 0 2px #68cffa}
+#campos input::placeholder{color:#a9bbda;opacity:1;font-size:var(--dica,14px)}
+#campos input:-webkit-autofill{-webkit-text-fill-color:#fff;transition:background-color 99999s}
 #recorte{position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="0">Este navegador não abre jogos 3D.</canvas>
 <div id="capa"><div id="tras"></div><div id="cena"><div id="arte"></div><img id="gal" src="c-galaxia.webp" alt=""><div id="barra"></div><img id="marca" src="c-marcador.webp" alt=""><div id="pc">0%</div><p id="aviso" role="status">Abrindo o selo…</p><div id="dica"></div></div><p id="deite">Vire o celular na horizontal para jogar.</p></div>
+<form id="campos" autocomplete="on"></form>
 <div id="recorte"></div>
 <script>
 // Margens do recorte da tela (Dynamic Island, furo da camera, barra de gestos), em fracao: o jogo pinta tudo e so afasta os botoes.
@@ -49,6 +54,37 @@ window.drakionArea = () => {
   const s = getComputedStyle(document.getElementById('recorte')), w = innerWidth || 1, h = innerHeight || 1, n = v => parseFloat(v) || 0;
   return [n(s.paddingLeft) / w, n(s.paddingTop) / h, n(s.paddingRight) / w, n(s.paddingBottom) / h].join(',');
 };
+// Tela de acesso no celular: o motor nao abre o teclado do aparelho, entao os campos de texto sao da pagina, por cima dos desenhados.
+{
+  const f = document.getElementById('campos'), vivos = {};
+  const nome = (id, m) => id === 'senha' ? (m === 1 ? 'new-password' : 'current-password') : { email: 'username', confirmar: 'new-password', nome: 'nickname' }[id];
+  f.addEventListener('submit', e => { e.preventDefault(); document.activeElement.blur(); window.drakionConfirmou && window.drakionConfirmou(); });
+  window.drakionCampos = s => {
+    const l = JSON.parse(s), quais = new Set(l.map(c => c.modo + c.id));
+    for (const k in vivos) if (!quais.has(k)) { vivos[k].remove(); delete vivos[k]; }
+    l.forEach((c, i) => {
+      const k = c.modo + c.id; let e = vivos[k];
+      if (!e) {
+        e = vivos[k] = document.createElement('input'); e.name = c.id; e.placeholder = c.dica; e.maxLength = c.max; e.autocomplete = nome(c.id, c.modo);
+        e.autocapitalize = c.id === 'nome' ? 'words' : 'none'; e.spellcheck = false; e.setAttribute('aria-label', c.dica); e.enterKeyHint = i === l.length - 1 ? 'go' : 'next';
+        e.addEventListener('input', () => window.drakionDigitou && window.drakionDigitou(c.id, e.value));
+        e.addEventListener('keydown', v => { v.stopPropagation(); if (v.key !== 'Enter') return; const t = [...f.querySelectorAll('input')], p = t[t.indexOf(e) + 1]; if (p) { v.preventDefault(); p.focus(); } });
+        for (const n of ['keyup', 'touchstart', 'touchend', 'pointerdown', 'mousedown']) e.addEventListener(n, v => v.stopPropagation(), { passive: true });
+        // arrastar por cima de um campo rola o painel; so o toque parado abre o teclado
+        let y0 = 0, rola = false;
+        e.addEventListener('touchstart', v => { y0 = v.touches[0].clientY; rola = false; window.drakionArrastou && window.drakionArrastou(null); }, { passive: true });
+        e.addEventListener('touchmove', v => { const d = v.touches[0].clientY - y0; rola = rola || Math.abs(d) > 9; if (rola && window.drakionArrastou) window.drakionArrastou(d / innerHeight); }, { passive: true });
+        e.addEventListener('touchend', v => { if (rola) v.preventDefault(); });
+        f.append(e);
+      }
+      e.type = c.oculto ? 'password' : c.id === 'email' ? 'email' : 'text'; e.disabled = !c.livre;
+      if (e.value !== c.valor) e.value = c.valor;
+      e.style.setProperty('--dica', Math.min(14, (c.w * innerWidth - 18) / (c.dica.length * 0.56)) + 'px');
+      Object.assign(e.style, { left: c.x * 100 + '%', top: c.y * 100 + '%', width: c.w * 100 + '%', height: c.h * 100 + '%' });
+    });
+    if (l.length && !f.querySelector('[type=submit]')) { const b = document.createElement('button'); b.type = 'submit'; b.hidden = true; f.append(b); }
+  };
+}
 // No celular, o primeiro toque pede tela cheia; onde o navegador nao deixa, segue como esta.
 if (matchMedia('(pointer:coarse)').matches) {
   const cheia = () => {
@@ -63,7 +99,7 @@ if (matchMedia('(pointer:coarse)').matches) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 </script>
-<script src="index.js?v=0b1d822636f5"></script>
+<script src="index.js?v=e21b8b57dc73"></script>
 <script>
 {
   // O jogo vem compactado e em partes; aqui elas sao baixadas, descompactadas e entregues ao motor.
@@ -80,11 +116,10 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
   const troca = setInterval(() => { $('dica').style.opacity = 0; setTimeout(() => { $('dica').innerHTML = dicas[qual = (qual + 1) % dicas.length]; $('dica').style.opacity = 1; }, 450); }, 5200);
   const encher = f => { const x = 540 + 24 + 860 * f; $('barra').style.width = x - 540 + 'px'; $('marca').style.left = x + 'px'; $('pc').textContent = Math.round(f * 100) + '%'; cristais.forEach((m, i) => { const v = Math.max(0, Math.min(1, f * 7 - i)); m.style.filter = `brightness(${.34 + .66 * v})`; }); };
   encher(0);
-  const partes = {"motor": [["motor-1.bin", 9550079]], "pc": [["pc-1.bin", 20971520], ["pc-2.bin", 20971520], ["pc-3.bin", 20971520], ["pc-4.bin", 20971520], ["pc-5.bin", 20971520], ["pc-6.bin", 20971520], ["pc-7.bin", 2565547]], "celular": [["celular-1.bin", 20971520], ["celular-2.bin", 20971520], ["celular-3.bin", 20971520], ["celular-4.bin", 20971520], ["celular-5.bin", 20971520], ["celular-6.bin", 20971520], ["celular-7.bin", 2579744]]};
+  const partes = {"motor": [["motor-1.bin", 9550079]], "jogo": [["jogo-1.bin", 20971520], ["jogo-2.bin", 20971520], ["jogo-3.bin", 20971520], ["jogo-4.bin", 20971520], ["jogo-5.bin", 20971520], ["jogo-6.bin", 20971520], ["jogo-7.bin", 6730164]]};
   const teste = document.createElement('canvas').getContext('webgl2');
-  const pc = teste && teste.getExtension('WEBGL_compressed_texture_s3tc');
   if (teste) teste.getExtension('WEBGL_lose_context')?.loseContext();
-  const pacote = partes[pc ? 'pc' : 'celular'], motor = partes.motor;
+  const pacote = partes.jogo, motor = partes.motor;
   const total = [...pacote, ...motor].reduce((s, p) => s + p[1], 0);
   let baixado = 0;
   const original = window.fetch.bind(window);
@@ -95,7 +130,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
         for (;;) {
           if (!leitor) {
             if (i >= lista.length) { c.close(); return; }
-            const r = await original(lista[i++][0] + '?v=0b1d822636f5');
+            const r = await original(lista[i++][0] + '?v=e21b8b57dc73');
             if (!r.ok) throw new Error('arquivo ' + r.status);
             leitor = r.body.getReader();
           }
