@@ -99,7 +99,7 @@ if (matchMedia('(pointer:coarse)').matches) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 </script>
-<script src="index.js?v=e21b8b57dc73"></script>
+<script src="index.js?v=bd7e45e2329f"></script>
 <script>
 {
   // O jogo vem compactado e em partes; aqui elas sao baixadas, descompactadas e entregues ao motor.
@@ -116,7 +116,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
   const troca = setInterval(() => { $('dica').style.opacity = 0; setTimeout(() => { $('dica').innerHTML = dicas[qual = (qual + 1) % dicas.length]; $('dica').style.opacity = 1; }, 450); }, 5200);
   const encher = f => { const x = 540 + 24 + 860 * f; $('barra').style.width = x - 540 + 'px'; $('marca').style.left = x + 'px'; $('pc').textContent = Math.round(f * 100) + '%'; cristais.forEach((m, i) => { const v = Math.max(0, Math.min(1, f * 7 - i)); m.style.filter = `brightness(${.34 + .66 * v})`; }); };
   encher(0);
-  const partes = {"motor": [["motor-1.bin", 9550079]], "jogo": [["jogo-1.bin", 20971520], ["jogo-2.bin", 20971520], ["jogo-3.bin", 20971520], ["jogo-4.bin", 20971520], ["jogo-5.bin", 20971520], ["jogo-6.bin", 20971520], ["jogo-7.bin", 6730164]]};
+  const partes = {"motor": [["motor-1.bin", 9550079]], "jogo": [["jogo-1.bin", 20971520], ["jogo-2.bin", 20971520], ["jogo-3.bin", 20971520], ["jogo-4.bin", 20971520], ["jogo-5.bin", 20971520], ["jogo-6.bin", 20971520], ["jogo-7.bin", 6730162]]};
   const teste = document.createElement('canvas').getContext('webgl2');
   if (teste) teste.getExtension('WEBGL_lose_context')?.loseContext();
   const pacote = partes.jogo, motor = partes.motor;
@@ -130,7 +130,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
         for (;;) {
           if (!leitor) {
             if (i >= lista.length) { c.close(); return; }
-            const r = await original(lista[i++][0] + '?v=e21b8b57dc73');
+            const r = await original(lista[i++][0] + '?v=bd7e45e2329f');
             if (!r.ok) throw new Error('arquivo ' + r.status);
             leitor = r.body.getReader();
           }
