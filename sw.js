@@ -1,6 +1,6 @@
 // Guarda o jogo no aparelho: da segunda vez em diante ele abre sem baixar de novo, ate sem internet.
 // VERSAO muda a cada montagem; a guarda antiga e apagada quando a nova assume.
-const GUARDA = 'drakion-bd7e45e2329f';
+const GUARDA = 'drakion-05b5b17aeb0c';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('drakion-') && k !== GUARDA) await caches.delete(k);
